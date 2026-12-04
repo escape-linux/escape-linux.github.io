@@ -4,6 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Escape Linux — Coming Soon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
     * {
       margin: 0;
@@ -11,33 +14,151 @@
       box-sizing: border-box;
     }
     body {
-      height: 100vh;
+      min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      background-color: #4f3737;
+      background-color: #1a1210;
+      background-image:
+        radial-gradient(ellipse at 0% 0%, rgba(255, 120, 90, 0.6) 0%, rgba(255, 120, 90, 0) 50%),
+        radial-gradient(ellipse at 15% 10%, rgba(220, 70, 60, 0.45) 0%, rgba(220, 70, 60, 0) 45%),
+        radial-gradient(ellipse at 80% 75%, rgba(255, 225, 150, 0.35) 0%, rgba(255, 225, 150, 0) 50%),
+        radial-gradient(ellipse at 95% 95%, rgba(255, 210, 120, 0.3) 0%, rgba(255, 210, 120, 0) 45%),
+        linear-gradient(135deg, #2a1512 0%, #241812 50%, #1f1a14 100%);
+      background-attachment: fixed;
       color: #f0f6fc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: "Audiowide", "JetBrains Mono", "Consolas", monospace;
       text-align: center;
       padding: 20px;
     }
     h1 {
+      font-family: "Audiowide", sans-serif;
       font-size: 3rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+      font-weight: 400;
+      letter-spacing: 0.03em;
       margin-bottom: 12px;
+      text-shadow: 0 2px 20px rgba(0, 0, 0, 0.4);
     }
     p {
-      font-size: 1.25rem;
-      color: #8b949e;
-      letter-spacing: 0.1em;
+      font-family: "Audiowide", sans-serif;
+      font-size: 1.1rem;
+      font-weight: 400;
+      color: #c9b8a8;
+      letter-spacing: 0.25em;
       text-transform: uppercase;
+      margin-bottom: 40px;
+    }
+    .tiles {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      width: 100%;
+      max-width: 360px;
+    }
+    .tile {
+      background: rgba(30, 18, 14, 0.45);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 32px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .tile:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+      background: rgba(40, 24, 18, 0.55);
+    }
+    .tile-label {
+      font-family: "Audiowide", sans-serif;
+      font-size: 0.85rem;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #f0f6fc;
+    }
+    .tile-value {
+      font-family: "JetBrains Mono", "Consolas", monospace;
+      font-size: 0.95rem;
+      font-weight: 400;
+      color: #d4c4b0;
+      letter-spacing: 0.02em;
+    }
+    .tile-value a {
+      color: #d4c4b0;
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .tile-value a:hover {
+      color: #ffffff;
+    }
+
+    /* Ландшафт на телефоне / низкая высота экрана */
+    @media (orientation: landscape) and (max-height: 600px) {
+      body {
+        justify-content: flex-start;
+        padding: 12px 20px;
+      }
+      h1 {
+        font-size: 1.8rem;
+        margin-bottom: 4px;
+      }
+      p {
+        font-size: 0.85rem;
+        letter-spacing: 0.2em;
+        margin-bottom: 16px;
+      }
+      .tiles {
+        max-width: 480px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .tile {
+        border-radius: 20px;
+        padding: 12px 14px;
+        gap: 4px;
+      }
+      .tile-label {
+        font-size: 0.7rem;
+        letter-spacing: 0.06em;
+      }
+      .tile-value {
+        font-size: 0.75rem;
+        word-break: break-word;
+      }
+    }
+
+    /* Очень узкие экраны в портрете */
+    @media (max-width: 380px) {
+      h1 { font-size: 2.2rem; }
+      p { font-size: 0.95rem; letter-spacing: 0.2em; margin-bottom: 28px; }
+      .tile { padding: 16px 18px; }
     }
   </style>
 </head>
 <body>
   <h1>Escape Linux</h1>
   <p>Coming Soon</p>
+
+  <div class="tiles">
+    <div class="tile">
+      <span class="tile-label">Developer's email</span>
+      <span class="tile-value"><a href="mailto:fq100dev@gmail.com">fq100dev@gmail.com</a></span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Telegram Channel</span>
+      <span class="tile-value"><a href="https://t.me/escapelinux" target="_blank" rel="noopener">@escapelinux</a></span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Release Date</span>
+      <span class="tile-value">Planned for January 27, 2027</span>
+    </div>
+  </div>
 </body>
 </html>
