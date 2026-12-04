@@ -30,34 +30,32 @@
       padding: 20px;
     }
 
-    /* ===== ПЛИТКА С ЛОГОТИПОМ ===== */
+    /* ===== КАРТИНКА-ПЛИТКА ===== */
     .logo-tile {
-      width: 110px;
-      height: 110px;
-      background: rgba(30, 18, 14, 0.45);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      display: inline-block;
+      width: 140px;
+      height: 140px;
       border-radius: 32px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      overflow: hidden; /* Обрезаем картинку, чтобы она стала квадратом со скруглениями */
       box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
       margin-bottom: 24px;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
-      padding: 15px; 
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
+    
     .logo-tile:hover {
       transform: translateY(-2px);
       box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
-      background: rgba(40, 24, 18, 0.55);
     }
+    
     .logo-tile img {
       width: 100%;
       height: 100%;
-      object-fit: contain;
+      object-fit: cover;
       display: block;
-      border-radius: 8px;
-      mix-blend-mode: screen; /* Делает белый фон картинки прозрачным */
+      /* Убираем белый фон, смешивая его с тёмным фоном сайта */
+      mix-blend-mode: screen; 
+      /* Инвертируем цвета: чёрный логотип станет белым, а белый фон станет тёмным/прозрачным */
+      filter: invert(1); 
     }
 
     .badge {
@@ -211,7 +209,7 @@
 
     @media (orientation: landscape) and (max-height: 600px) {
       body { justify-content: flex-start; padding: 12px 20px; }
-      .logo-tile { width: 80px; height: 80px; border-radius: 24px; margin-bottom: 16px; padding: 10px; }
+      .logo-tile { width: 90px; height: 90px; border-radius: 24px; margin-bottom: 16px; }
       .badge { font-size: 0.6rem; padding: 4px 12px; margin-bottom: 10px; }
       h1 { font-size: 1.8rem; margin-bottom: 20px; }
       .tiles { max-width: 800px; margin-bottom: 20px; }
@@ -226,7 +224,7 @@
     }
 
     @media (max-width: 380px) {
-      .logo-tile { width: 90px; height: 90px; border-radius: 26px; margin-bottom: 20px; padding: 12px; }
+      .logo-tile { width: 110px; height: 110px; border-radius: 26px; margin-bottom: 20px; }
       h1 { font-size: 2.2rem; margin-bottom: 28px; }
       .tiles { margin-bottom: 28px; }
       .tile { padding: 16px 18px; }
@@ -238,7 +236,7 @@
 </head>
 <body>
 
-  <!-- ПЛИТКА С ЛОГОТИПОМ -->
+  <!-- ПЛИТКА, КОТОРАЯ ЯВЛЯЕТСЯ КАРТИНКОЙ -->
   <div class="logo-tile">
     <img src="logo.jpg" alt="Escape Linux Logo">
   </div>
