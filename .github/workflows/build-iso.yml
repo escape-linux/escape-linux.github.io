@@ -1,0 +1,30 @@
+name: Build Escape Linux ISO
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y wget cpio grub-pc-bin grub-common xorriso
+
+    - name: Build ISO
+      run: |
+        chmod +x system/build.sh
+        ./system/build.sh
+
+    - name: Upload ISO
+      uses: actions/upload-artifact@v4
+      with:
+        name: escape-linux-iso
+        path: system/output/escape-linux.iso
