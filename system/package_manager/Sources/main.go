@@ -38,27 +38,59 @@ type RemotePkgInfo struct {
 func main() {
 	invokedAs := filepath.Base(os.Args[0])
 
-	autoYes := flag.Bool("y", false, "Без подтверждения")
-	rootDir := flag.String("root", "/", "Корневая директория")
+	createSymlinks()
+
+	autoYes := flag.Bool("y", false, "Auto-confirm")
+	rootDir := flag.String("root", "/", "Root directory")
 	flag.Parse()
 
 	args := flag.Args()
-	if len(args) == 0 {
-		fmt.Printf("Использование: %s [-y] [--root=/путь] <пакет>\n", invokedAs)
-		os.Exit(1)
-	}
-	target := args[0]
 
 	switch invokedAs {
 	case "esc-install":
-		handleInstall(target, *rootDir, *autoYes, false)
+		if len(args) == 0 {
+			fmt.Println("Error: Specify package name")
+			os.Exit(1)
+		}
+		handleInstall(args[0], *rootDir, *autoYes, false)
 	case "esc-reinstall":
-		handleInstall(target, *rootDir, *autoYes, true)
+		if len(args) == 0 {
+			fmt.Println("Error: Specify package name")
+			os.Exit(1)
+		}
+		handleInstall(args[0], *rootDir, *autoYes, true)
 	case "esc-uninstall":
-		uninstallPkg(target, *rootDir, *autoYes)
+		if len(args) == 0 {
+			fmt.Println("Error: Specify package name")
+			os.Exit(1)
+		}
+		uninstallPkg(args[0], *rootDir, *autoYes)
+	case "esc-list":
+		listPackages(*rootDir)
+	case "esc-search":
+		if len(args) == 0 {
+			fmt.Println("Error: Specify search query")
+			os.Exit(1)
+		}
+		searchPackages(args[0], *rootDir)
 	default:
-		fmt.Println("Используйте команды: esc-install, esc-reinstall, esc-uninstall")
+		fmt.Println("Usage: esc-install, esc-uninstall, esc-reinstall, esc-list, esc-search")
 		os.Exit(1)
+	}
+}
+
+func createSymlinks() {
+	exePath, err := os.Executable()
+	if err != nil {
+		return
+	}
+	baseDir := filepath.Dir(exePath)
+	links := []string{"esc-install", "esc-uninstall", "esc-reinstall", "esc-list", "esc-search"}
+	for _, link := range links {
+		linkPath := filepath.Join(baseDir, link)
+		if _, err := os.Stat(linkPath); os.IsNotExist(err) {
+			os.Symlink("esc", linkPath)
+		}
 	}
 }
 
@@ -70,14 +102,14 @@ func confirm(prompt string, autoYes bool) bool {
 	reader := bufio.NewReader(os.Stdin)
 	ans, _ := reader.ReadString('\n')
 	ans = strings.TrimSpace(strings.ToLower(ans))
-	return ans == "y" || ans == "yes" || ans == "д"
+	return ans == "y" || ans == "yes"
 }
 
 func getRepoURL(root string) string {
 	confPath := filepath.Join(root, repoConf)
 	data, err := os.ReadFile(confPath)
 	if err != nil {
-		fmt.Printf("Ошибка: не найден конфиг %s\n", confPath)
+		fmt.Printf("Error: Config not found %s\n", confPath)
 		os.Exit(1)
 	}
 	for _, line := range strings.Split(string(data), "\n") {
@@ -86,7 +118,7 @@ func getRepoURL(root string) string {
 			return strings.TrimRight(line, "/")
 		}
 	}
-	fmt.Println("Ошибка: в repos.conf не указан URL")
+	fmt.Println("Error: URL not specified in repos.conf")
 	os.Exit(1)
 	return ""
 }
@@ -150,10 +182,15 @@ func isInstalled(pkgName, root string) bool {
 
 func handleInstall(target, root string, autoYes, isReinstall bool) {
 	if strings.HasSuffix(target, ".esc.tar.zst") {
-		if !confirm(fmt.Sprintf("Установить локальный файл %s?", filepath.Base(target)), autoYes) {
+		if !confirm(fmt.Sprintf("Install local file %s?", filepath.Base(target)), autoYes) {
 			return
 		}
 		installArchive(target, root, isReinstall)
+		return
+	}
+
+	if !isReinstall && isInstalled(target, root) {
+		fmt.Printf("Package %s is already installed.\n", target)
 		return
 	}
 
@@ -174,7 +211,7 @@ func handleInstall(target, root string, autoYes, isReinstall bool) {
 		var info RemotePkgInfo
 		metaURL := fmt.Sprintf("%s/%s.json", packagesURL, name)
 		if err := fetchJSON(metaURL, &info); err != nil {
-			fmt.Printf("Пакет '%s' не найден в репозитории (%v)\n", name, err)
+			fmt.Printf("Package '%s' not found in repository (%v)\n", name, err)
 			os.Exit(1)
 		}
 		metaCache[name] = info
@@ -185,7 +222,7 @@ func handleInstall(target, root string, autoYes, isReinstall bool) {
 			}
 		}
 
-		if name == target || !isInstalled(name, root) {
+		if isReinstall || !isInstalled(name, root) {
 			queue = append(queue, name)
 		}
 	}
@@ -193,12 +230,12 @@ func handleInstall(target, root string, autoYes, isReinstall bool) {
 	resolve(target)
 
 	if len(queue) == 0 {
-		fmt.Printf("Пакет %s уже установлен.\n", target)
+		fmt.Printf("Package %s is already installed.\n", target)
 		return
 	}
 
-	if !confirm(fmt.Sprintf("Будут установлены: %s. Продолжить?", strings.Join(queue, ", ")), autoYes) {
-		fmt.Println("Отменено.")
+	if !confirm(fmt.Sprintf("Packages to install: %s. Continue?", strings.Join(queue, ", ")), autoYes) {
+		fmt.Println("Cancelled.")
 		return
 	}
 
@@ -207,14 +244,14 @@ func handleInstall(target, root string, autoYes, isReinstall bool) {
 		pkgCacheFile := filepath.Join(localCache, info.File)
 		pkgDownloadURL := fmt.Sprintf("%s/%s", packagesURL, info.File)
 
-		fmt.Printf("Скачивание %s (%s)...\n", pkgName, info.Version)
+		fmt.Printf("Downloading %s (%s)...\n", pkgName, info.Version)
 		if err := downloadFile(pkgDownloadURL, pkgCacheFile); err != nil {
-			fmt.Printf("Ошибка загрузки: %v\n", err)
+			fmt.Printf("Download error: %v\n", err)
 			os.Exit(1)
 		}
 
 		if !verifySha256(pkgCacheFile, info.Sha256) {
-			fmt.Printf("ОШИБКА: не совпадает SHA256 для %s!\n", info.File)
+			fmt.Printf("ERROR: SHA256 mismatch for %s!\n", info.File)
 			os.Remove(pkgCacheFile)
 			os.Exit(1)
 		}
@@ -230,7 +267,7 @@ func installArchive(pkgPath, root string, isReinstall bool) {
 		panic(err)
 	}
 	if err := cmd.Start(); err != nil {
-		fmt.Printf("Ошибка запуска zstd: %v\n", err)
+		fmt.Printf("Zstd start error: %v\n", err)
 		os.Exit(1)
 	}
 
@@ -284,7 +321,7 @@ func installArchive(pkgPath, root string, isReinstall bool) {
 	cmd.Wait()
 
 	if meta.Name == "" {
-		fmt.Println("Ошибка: в пакете нет файла .ESCINFO")
+		fmt.Println("Error: .ESCINFO file missing in package")
 		os.Exit(1)
 	}
 
@@ -299,21 +336,25 @@ func installArchive(pkgPath, root string, isReinstall bool) {
 	os.WriteFile(filepath.Join(pkgDbPath, "meta.json"), metaBytes, 0644)
 	os.WriteFile(filepath.Join(pkgDbPath, "files.txt"), []byte(strings.Join(installedFiles, "\n")), 0644)
 
-	fmt.Printf("Пакет %s (%s) установлен.\n", meta.Name, meta.Version)
+	fmt.Printf("Package %s (%s) installed successfully.\n", meta.Name, meta.Version)
 }
 
 func uninstallPkg(pkgName, root string, autoYes bool) {
 	pkgDbPath := filepath.Join(root, dbDir, pkgName)
 	data, err := os.ReadFile(filepath.Join(pkgDbPath, "files.txt"))
 	if err != nil {
-		fmt.Printf("Пакет '%s' не установлен.\n", pkgName)
+		fmt.Printf("Package '%s' is not installed.\n", pkgName)
 		os.Exit(1)
 	}
 
-	if !confirm(fmt.Sprintf("Удалить пакет %s?", pkgName), autoYes) {
-		fmt.Println("Отменено.")
+	if !confirm(fmt.Sprintf("Uninstall package %s?", pkgName), autoYes) {
+		fmt.Println("Cancelled.")
 		return
 	}
+
+	var meta PkgMeta
+	metaData, _ := os.ReadFile(filepath.Join(pkgDbPath, "meta.json"))
+	json.Unmarshal(metaData, &meta)
 
 	files := strings.Split(strings.TrimSpace(string(data)), "\n")
 	for i := len(files) - 1; i >= 0; i-- {
@@ -322,8 +363,13 @@ func uninstallPkg(pkgName, root string, autoYes bool) {
 		}
 	}
 
+	if meta.Version != "" {
+		cacheFile := filepath.Join(root, cacheDir, fmt.Sprintf("%s-%s.esc.tar.zst", pkgName, meta.Version))
+		os.Remove(cacheFile)
+	}
+
 	os.RemoveAll(pkgDbPath)
-	fmt.Printf("Пакет %s удалён.\n", pkgName)
+	fmt.Printf("Package %s uninstalled.\n", pkgName)
 }
 
 func cleanupOldFiles(pkgName, root string, newFiles []string) {
@@ -339,5 +385,40 @@ func cleanupOldFiles(pkgName, root string, newFiles []string) {
 		if oldFile != "" && !newSet[oldFile] {
 			os.Remove(filepath.Join(root, oldFile))
 		}
+	}
+}
+
+func fetchIndex(root string) map[string]string {
+	repoURL := getRepoURL(root)
+	indexURL := fmt.Sprintf("%s/packages/index.json", repoURL)
+	var index map[string]string
+	err := fetchJSON(indexURL, &index)
+	if err != nil {
+		fmt.Printf("Failed to load index: %v\n", err)
+		os.Exit(1)
+	}
+	return index
+}
+
+func listPackages(root string) {
+	index := fetchIndex(root)
+	fmt.Println("Available packages in repository:")
+	for name, version := range index {
+		fmt.Printf("  %s (%s)\n", name, version)
+	}
+}
+
+func searchPackages(query string, root string) {
+	index := fetchIndex(root)
+	fmt.Printf("Search results for '%s':\n", query)
+	found := false
+	for name, version := range index {
+		if strings.Contains(strings.ToLower(name), strings.ToLower(query)) {
+			fmt.Printf("  %s (%s)\n", name, version)
+			found = true
+		}
+	}
+	if !found {
+		fmt.Println("  No packages found.")
 	}
 }
